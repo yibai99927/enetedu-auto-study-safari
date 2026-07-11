@@ -44,7 +44,7 @@
    - `https://www.enetedu.com/edu/.../personalCenter/MyCourse/...`
    - `https://onlinenew.enetedu.com/...`
 2. 页面右下角应出现 **「网培自动刷课」** 浮层
-3. 打开浏览器控制台，应看到 `[EneteduAuto] 脚本已启动 v1.2.4`
+3. 打开浏览器控制台，应看到 `[EneteduAuto] 脚本已启动 v1.2.5`
 
 ---
 

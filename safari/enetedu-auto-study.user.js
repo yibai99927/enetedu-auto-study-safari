@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         全国高校教师网络培训中心 · 自动刷课助手
-// @namespace    https://github.com/yibai99927/enetedu-auto-study-safari
-// @version      1.2.4
-// @description  网培中心自动刷课：支持 Chrome/Edge/Firefox/Safari，16 倍速、静音续播、卡顿恢复、自动下一节。兼容 Tampermonkey / Violentmonkey。仅供学习研究，请遵守平台规定。
+// @namespace    https://github.com/yibai99927/enetedu-wangpei-zidong-shuake
+// @version      1.2.5
+// @description  【网培刷课】全国高校教师网络培训中心自动刷课脚本。16倍速、静音续播、卡顿恢复、自动下一节。支持Chrome/Edge/Firefox/Safari，兼容Tampermonkey/Violentmonkey/Greasy Fork。仅供学习研究。
 // @author       auto-study
 // @match        https://www.enetedu.com/edu/*/personalCenter/MyCourse/*
 // @match        https://www.enetedu.com/edu/*
@@ -10,10 +10,10 @@
 // @match        *://*.enetedu.com/edu/*
 // @grant        none
 // @run-at       document-idle
-// @homepageURL  https://github.com/yibai99927/enetedu-auto-study-safari
-// @supportURL   https://github.com/yibai99927/enetedu-auto-study-safari/issues
-// @updateURL    https://raw.githubusercontent.com/yibai99927/enetedu-auto-study-safari/master/safari/enetedu-auto-study.user.js
-// @downloadURL  https://raw.githubusercontent.com/yibai99927/enetedu-auto-study-safari/master/safari/enetedu-auto-study.user.js
+// @homepageURL  https://github.com/yibai99927/enetedu-wangpei-zidong-shuake
+// @supportURL   https://github.com/yibai99927/enetedu-wangpei-zidong-shuake/issues
+// @updateURL    https://raw.githubusercontent.com/yibai99927/enetedu-wangpei-zidong-shuake/master/safari/enetedu-auto-study.user.js
+// @downloadURL  https://raw.githubusercontent.com/yibai99927/enetedu-wangpei-zidong-shuake/master/safari/enetedu-auto-study.user.js
 // @license      MIT
 // ==/UserScript==
 
@@ -303,7 +303,7 @@
     ).join('');
 
     panel.innerHTML = `
-      <div style="font-weight:600;margin-bottom:8px;">网培自动刷课 v1.2.4</div>
+      <div style="font-weight:600;margin-bottom:8px;">网培自动刷课 v1.2.5</div>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
         <label style="flex:1;">倍速
           <select id="enetedu-speed" style="width:100%;margin-top:4px;padding:4px;border-radius:6px;border:none;">
@@ -414,7 +414,7 @@
   }
 
   function start() {
-    log('脚本已启动 v1.2.4 · 全浏览器兼容 · 16 倍速 / 自动下一节');
+    log('脚本已启动 v1.2.5 · 全浏览器兼容 · 16 倍速 / 自动下一节');
     whenBodyReady(createPanel);
 
     setInterval(() => {
