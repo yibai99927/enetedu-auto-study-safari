@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         全国高校教师网络培训中心 - 自动刷课 (Safari)
-// @namespace    https://www.enetedu.com/
-// @version      1.2.3
-// @description  自动刷课：可调倍速/静音、卡顿恢复、自动下一节
+// @name         全国高校教师网络培训中心 · 自动刷课助手
+// @namespace    https://github.com/yibai99927/enetedu-auto-study-safari
+// @version      1.2.4
+// @description  网培中心自动刷课：支持 Chrome/Edge/Firefox/Safari，16 倍速、静音续播、卡顿恢复、自动下一节。兼容 Tampermonkey / Violentmonkey。仅供学习研究，请遵守平台规定。
 // @author       auto-study
 // @match        https://www.enetedu.com/edu/*/personalCenter/MyCourse/*
 // @match        https://www.enetedu.com/edu/*
@@ -303,7 +303,7 @@
     ).join('');
 
     panel.innerHTML = `
-      <div style="font-weight:600;margin-bottom:8px;">Enetedu 自动刷课 v1.2.3</div>
+      <div style="font-weight:600;margin-bottom:8px;">网培自动刷课 v1.2.4</div>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
         <label style="flex:1;">倍速
           <select id="enetedu-speed" style="width:100%;margin-top:4px;padding:4px;border-radius:6px;border:none;">
@@ -414,7 +414,7 @@
   }
 
   function start() {
-    log('脚本已启动 v1.2 (可调倍速/卡顿恢复/自动下一节)');
+    log('脚本已启动 v1.2.4 · 全浏览器兼容 · 16 倍速 / 自动下一节');
     whenBodyReady(createPanel);
 
     setInterval(() => {

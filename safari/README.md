@@ -1,42 +1,59 @@
-# Enetedu 自动刷课 — Safari 篡改猴
-
-本目录提供适配 **Safari + Tampermonkey** 的用户脚本。
+# 安装说明
 
 脚本文件：`enetedu-auto-study.user.js`
 
+支持 **Chrome / Edge / Firefox / Safari**，需安装 Tampermonkey 或 Violentmonkey。
+
 ---
 
-## 安装步骤
+## 方式一：Greasy Fork 安装（推荐）
 
-### 1. 安装 Tampermonkey
+1. 打开 Greasy Fork 上的脚本页面
+2. 点击 **「安装此脚本」**
+3. 浏览器会自动唤起脚本管理器完成安装
 
-1. 在 Mac App Store 安装 **[Tampermonkey for Safari](https://apps.apple.com/app/tampermonkey/id1482490089)**
-2. 打开 **Safari → 设置 → 扩展**，启用 **Tampermonkey**
-3. 授予对 `enetedu.com` 的访问权限（建议设为「始终允许」）
+---
 
-### 2. 导入脚本
+## 方式二：手动导入
 
-1. 点击 Safari 工具栏 **Tampermonkey** 图标
-2. 选择 **创建新脚本**，或 **管理面板 → 实用工具 → 从文件导入**
-3. 粘贴或导入 `enetedu-auto-study.user.js` 的全部内容
-4. 保存（Cmd+S）
+### Chrome / Edge
 
-### 3. 验证
+1. 安装 [Tampermonkey](https://www.tampermonkey.net/)
+2. 点击扩展图标 → **管理面板 → 实用工具 → 从文件导入**
+3. 选择或粘贴 `enetedu-auto-study.user.js` 的内容
+4. 保存
+
+### Firefox
+
+1. 安装 Tampermonkey 或 Violentmonkey
+2. 打开管理面板，新建脚本并粘贴代码
+3. 保存
+
+### Safari
+
+1. 在 Mac App Store 安装 [Tampermonkey for Safari](https://apps.apple.com/app/tampermonkey/id1482490089)
+2. 打开 **Safari → 设置 → 扩展**，启用 Tampermonkey
+3. 授予对 `enetedu.com` 的访问权限（建议「始终允许」）
+4. 导入 `enetedu-auto-study.user.js` 并保存
+
+---
+
+## 验证安装
 
 1. 访问课程页面，例如：
    - `https://www.enetedu.com/edu/.../personalCenter/MyCourse/...`
    - `https://onlinenew.enetedu.com/...`
-2. 页面右下角应出现 **「Enetedu 自动刷课」** 浮层
-3. 打开 Safari **开发 → 显示 JavaScript 控制台**，应看到 `[EneteduAuto] 脚本已启动 (Safari 兼容版)`
+2. 页面右下角应出现 **「网培自动刷课」** 浮层
+3. 打开浏览器控制台，应看到 `[EneteduAuto] 脚本已启动 v1.2.4`
 
 ---
 
-## Safari 使用注意
+## 使用注意
 
-1. **自动播放策略**：Safari 要求视频静音才能自动播放。脚本已默认静音 + 16 倍速；若首次未播放，在页面上 **点击一次** 即可解锁。
-2. **后台标签页**：Safari 会节流后台标签的定时器。切回标签页时脚本会自动补检并续播。
-3. **无需 GM API**：脚本使用 `@grant none`，不依赖 `GM_xmlhttpRequest` 等油猴专有接口。
-4. **匹配范围**：脚本在以下地址生效：
+1. **自动播放**：脚本默认静音 + 16 倍速。Safari 首次可能需要点击页面一次解锁播放。
+2. **后台标签**：Safari 会节流后台标签，切回时会自动续播。
+3. **倍速限制**：若显示 `16x(实际2.0x)`，说明平台限制了最高倍速，可在浮层中调低。
+4. **生效范围**：
    - `https://www.enetedu.com/edu/*`
    - `https://onlinenew.enetedu.com/*`
    - `*://*.enetedu.com/edu/*`
@@ -47,17 +64,7 @@
 
 | 现象 | 处理 |
 |------|------|
-| 浮层不出现 | 确认 Tampermonkey 已启用、脚本开关打开、当前 URL 匹配 `enetedu.com` |
-| 视频不自动播放 | 在页面任意位置点击一次；确认视频区域已加载 |
-| 脚本未注入 | Safari 设置 → 扩展 → 将 Tampermonkey 权限改为「始终允许」 |
-| 倍速无效 | 部分站点限制最高倍速，可在脚本 `CONFIG.playbackRate` 中改为 `1.5` |
-
----
-
-## 文件说明
-
-```
-safari/
-├── README.md                    # 安装说明
-└── enetedu-auto-study.user.js   # Safari 兼容脚本
-```
+| 浮层不出现 | 确认扩展已启用、脚本开关打开、URL 匹配 `enetedu.com` |
+| 视频不自动播放 | 点击页面任意位置；确认视频已加载 |
+| 脚本未注入 | 检查扩展权限是否为「始终允许」 |
+| 倍速无效 | 平台可能限制倍速，尝试 8x 或 10x |
