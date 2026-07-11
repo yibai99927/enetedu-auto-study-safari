@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         全国高校教师网络培训中心 - 自动刷课 (Safari)
 // @namespace    https://www.enetedu.com/
-// @version      1.2.2
+// @version      1.2.3
 // @description  自动刷课：可调倍速/静音、卡顿恢复、自动下一节
 // @author       auto-study
 // @match        https://www.enetedu.com/edu/*/personalCenter/MyCourse/*
@@ -10,6 +10,11 @@
 // @match        *://*.enetedu.com/edu/*
 // @grant        none
 // @run-at       document-idle
+// @homepageURL  https://github.com/yibai99927/enetedu-auto-study-safari
+// @supportURL   https://github.com/yibai99927/enetedu-auto-study-safari/issues
+// @updateURL    https://raw.githubusercontent.com/yibai99927/enetedu-auto-study-safari/master/safari/enetedu-auto-study.user.js
+// @downloadURL  https://raw.githubusercontent.com/yibai99927/enetedu-auto-study-safari/master/safari/enetedu-auto-study.user.js
+// @license      MIT
 // ==/UserScript==
 
 (function () {
@@ -298,7 +303,7 @@
     ).join('');
 
     panel.innerHTML = `
-      <div style="font-weight:600;margin-bottom:8px;">Enetedu 自动刷课 v1.2.2</div>
+      <div style="font-weight:600;margin-bottom:8px;">Enetedu 自动刷课 v1.2.3</div>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
         <label style="flex:1;">倍速
           <select id="enetedu-speed" style="width:100%;margin-top:4px;padding:4px;border-radius:6px;border:none;">
