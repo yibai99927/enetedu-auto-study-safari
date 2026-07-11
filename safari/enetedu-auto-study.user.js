@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         全国高校教师网络培训中心 - 自动刷课 (Safari)
 // @namespace    https://www.enetedu.com/
-// @version      1.2.1
+// @version      1.2.2
 // @description  自动刷课：可调倍速/静音、卡顿恢复、自动下一节
 // @author       auto-study
 // @match        https://www.enetedu.com/edu/*/personalCenter/MyCourse/*
@@ -15,15 +15,15 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'enetedu-auto-config-v2';
-  const SPEED_OPTIONS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5, 4, 5, 6, 8, 10, 12, 16];
+  const STORAGE_KEY = 'enetedu-auto-config-v3';
+  const SPEED_OPTIONS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32];
 
   const DEFAULT_CONFIG = {
-    playbackRate: 2,
+    playbackRate: 16,
     muted: true,
     autoNext: true,
     autoRecover: true,
-    checkIntervalMs: 2000,
+    checkIntervalMs: 1000,
     nearEndThreshold: 5,
     stuckThresholdSec: 12,
     maxRecoverAttempts: 3,
@@ -75,8 +75,20 @@
     return videos.reduce((a, b) => ((a.duration || 0) > (b.duration || 0) ? a : b));
   }
 
+  function bindRateGuard(video) {
+    if (!video || video.dataset.autoStudyRateGuard) return;
+    video.dataset.autoStudyRateGuard = '1';
+    video.addEventListener('ratechange', () => {
+      if (!state.enabled) return;
+      if (video.playbackRate !== CONFIG.playbackRate) {
+        video.playbackRate = CONFIG.playbackRate;
+      }
+    });
+  }
+
   function applyVideoSettings(video, force = false) {
     if (!video) return;
+    bindRateGuard(video);
     const sig = `${CONFIG.playbackRate}|${CONFIG.muted}`;
     if (!force && video.dataset.autoStudySig === sig) return;
     video.dataset.autoStudySig = sig;
@@ -286,7 +298,7 @@
     ).join('');
 
     panel.innerHTML = `
-      <div style="font-weight:600;margin-bottom:8px;">Enetedu 自动刷课 v1.2.1</div>
+      <div style="font-weight:600;margin-bottom:8px;">Enetedu 自动刷课 v1.2.2</div>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
         <label style="flex:1;">倍速
           <select id="enetedu-speed" style="width:100%;margin-top:4px;padding:4px;border-radius:6px;border:none;">
@@ -306,7 +318,7 @@
         <button id="enetedu-toggle" style="flex:1;padding:5px 0;border:none;border-radius:6px;cursor:pointer;">暂停脚本</button>
         <button id="enetedu-next-now" style="flex:1;padding:5px 0;border:none;border-radius:6px;cursor:pointer;">立即下一节</button>
       </div>
-      <div style="margin-top:6px;font-size:10px;opacity:.65;">平台通常最高支持 2~3 倍速</div>
+      <div style="margin-top:6px;font-size:10px;opacity:.65;">默认 16 倍速，最高可选 32 倍（受平台/浏览器限制）</div>
     `;
     document.body.appendChild(panel);
 
