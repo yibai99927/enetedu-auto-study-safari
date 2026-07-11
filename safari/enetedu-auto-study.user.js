@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         全国高校教师网络培训中心 · 自动刷课助手
 // @namespace    https://github.com/yibai99927/enetedu-auto-study-userscript
-// @version      1.2.6
+// @version      1.3.2
 // @description  【网培刷课】全国高校教师网络培训中心自动刷课脚本。16倍速、静音续播、卡顿恢复、自动下一节。支持Chrome/Edge/Firefox/Safari，兼容Tampermonkey/Violentmonkey/Greasy Fork。仅供学习研究。
 // @author       auto-study
 // @match        https://www.enetedu.com/edu/*/personalCenter/MyCourse/*
@@ -69,10 +69,28 @@
 
   const log = (...args) => console.log(CONFIG.logPrefix, ...args);
 
+  function forEachAccessibleDocument(callback, root = document) {
+    callback(root);
+    root.querySelectorAll('iframe').forEach((iframe) => {
+      try {
+        const doc = iframe.contentDocument;
+        if (doc) forEachAccessibleDocument(callback, doc);
+      } catch {
+        /* 跨域 iframe 跳过 */
+      }
+    });
+  }
+
   function findVideos() {
-    return Array.from(document.querySelectorAll('video')).filter(
-      (v) => v.offsetParent !== null || v.clientWidth > 0 || v.readyState > 0
-    );
+    const videos = [];
+    forEachAccessibleDocument((doc) => {
+      doc.querySelectorAll('video').forEach((video) => {
+        if (video.offsetParent !== null || video.clientWidth > 0 || video.readyState > 0) {
+          videos.push(video);
+        }
+      });
+    });
+    return videos;
   }
 
   function getMainVideo(videos) {
@@ -88,6 +106,12 @@
       if (video.playbackRate !== CONFIG.playbackRate) {
         video.playbackRate = CONFIG.playbackRate;
       }
+    });
+    video.addEventListener('ended', () => {
+      if (!state.enabled || !CONFIG.autoNext) return;
+      log('视频播放结束，尝试切换下一节');
+      state.lastNextClickAt = 0;
+      setTimeout(() => clickNextLesson(true), 600);
     });
   }
 
@@ -117,38 +141,207 @@
   }
 
   function isVideoFinished(video) {
+    if (hasNextStepOverlay()) return true;
+    if (isCurrentChapterCompleted()) return true;
     if (!video || !video.duration || Number.isNaN(video.duration)) return false;
     return video.ended || video.currentTime >= video.duration - CONFIG.nearEndThreshold;
   }
 
-  function clickByText(texts) {
-    const candidates = document.querySelectorAll(
-      'button, a, span, div[role="button"], .el-button, .btn, li, .el-tree-node__content'
-    );
-    for (const el of candidates) {
-      const text = (el.innerText || el.textContent || '').trim();
-      if (!text) continue;
-      if (texts.some((t) => text.includes(t))) {
-        if (el.offsetParent === null && el.clientHeight === 0) continue;
-        el.click();
+  function isVisible(el) {
+    if (!el) return false;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    const style = getComputedStyle(el);
+    return style.visibility !== 'hidden' && style.display !== 'none' && Number(style.opacity) > 0;
+  }
+
+  function normalizeText(text) {
+    return (text || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function clickByText(texts, options = {}) {
+    const { exact = false, root = null } = options;
+    let clicked = false;
+
+    const search = (doc) => {
+      if (clicked) return;
+      const candidates = doc.querySelectorAll(
+        'button, a, span, div[role="button"], .el-button, .btn, li, .el-tree-node__content'
+      );
+      for (const el of candidates) {
+        const text = normalizeText(el.innerText || el.textContent);
+        if (!text) continue;
+        const matched = exact
+          ? texts.includes(text)
+          : texts.some((t) => text.includes(t));
+        if (!matched) continue;
+        if (!isVisible(el)) continue;
+        simulateClick(el);
         log('已点击:', text);
-        return true;
+        clicked = true;
+        return;
       }
+    };
+
+    if (root) {
+      search(root);
+    } else {
+      forEachAccessibleDocument(search);
     }
-    return false;
+    return clicked;
+  }
+
+  const NEXT_STEP_TEXTS = ['下一部', '下一步'];
+
+  function hasNextStepOverlay() {
+    let found = false;
+    forEachAccessibleDocument((doc) => {
+      if (found) return;
+      doc.querySelectorAll('button, .el-button, a, [role="button"], .btn').forEach((el) => {
+        const text = normalizeText(el.innerText || el.textContent);
+        if (NEXT_STEP_TEXTS.includes(text) && isVisible(el)) {
+          found = true;
+        }
+      });
+    });
+    return found;
+  }
+
+  function clickNextStepButton() {
+    let clicked = false;
+    forEachAccessibleDocument((doc) => {
+      if (clicked) return;
+      for (const selector of ['button', '.el-button', 'a', '[role="button"]', '.btn', 'div', 'span']) {
+        const candidates = doc.querySelectorAll(selector);
+        for (const el of candidates) {
+          const text = normalizeText(el.innerText || el.textContent);
+          if (!NEXT_STEP_TEXTS.includes(text)) continue;
+          if (!isVisible(el)) continue;
+          simulateClick(el);
+          log(`已点击「${text}」按钮`);
+          clicked = true;
+          return;
+        }
+      }
+    });
+    return clicked;
   }
 
   function isCompletedText(text) {
-    return /100%|已完成|已学完|学习完成/.test(text || '');
+    return /\[?\s*100\s*%\]?|已完成|已学完|学习完成/.test(text || '');
   }
 
-  function clickNextLesson() {
+  function getChapterProgressText(item) {
+    if (!item) return '';
+    const span = item.querySelector('span[id^="courseware_"], span');
+    return (span?.innerText || span?.textContent || item.innerText || '').trim();
+  }
+
+  function isCurrentPlayingChapter(item) {
+    if (!item) return false;
+    const bg = getComputedStyle(item).backgroundColor;
+    if (bg === 'rgb(204, 197, 197)' || bg === '#ccc5c5') return true;
+    const style = item.getAttribute('style') || '';
+    return /background/i.test(style);
+  }
+
+  function getEneteduChapterItems() {
+    return Array.from(document.querySelectorAll('.classcenter-chapter2 ul li'));
+  }
+
+  function getCurrentEneteduChapter(items = getEneteduChapterItems()) {
+    return items.find((item) => isCurrentPlayingChapter(item)) || null;
+  }
+
+  function simulateClick(el) {
+    if (!el) return false;
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    el.click();
+    return true;
+  }
+
+  function activateChapterItem(item) {
+    if (!item) return false;
+
+    const onclick = item.getAttribute('onclick') || '';
+    const hrefMatch = onclick.match(/location\.href\s*=\s*['"]([^'"]+)['"]/);
+    if (hrefMatch?.[1]) {
+      log('通过 onclick 跳转下一节');
+      window.location.href = hrefMatch[1];
+      return true;
+    }
+
+    const link = item.querySelector('a[href]');
+    if (link?.href) {
+      log('通过链接跳转下一节');
+      window.location.href = link.href;
+      return true;
+    }
+
+    const clickable = item.querySelector('.el-tree-node__content, a, span') || item;
+    simulateClick(clickable);
+    log('已点击章节项:', getChapterProgressText(item).slice(0, 32));
+    return true;
+  }
+
+  function clickEneteduNextChapter() {
+    const items = getEneteduChapterItems();
+    if (!items.length) return false;
+
+    const current = getCurrentEneteduChapter(items);
+    const currentIdx = current ? items.indexOf(current) : -1;
+    const currentProgress = getChapterProgressText(current);
+    const currentDone = isCompletedText(currentProgress);
+
+    if (current && currentDone) {
+      for (let i = currentIdx + 1; i < items.length; i += 1) {
+        if (!isCompletedText(getChapterProgressText(items[i]))) {
+          return activateChapterItem(items[i]);
+        }
+      }
+    }
+
+    if (currentIdx >= 0) {
+      for (let i = currentIdx + 1; i < items.length; i += 1) {
+        if (!isCompletedText(getChapterProgressText(items[i]))) {
+          return activateChapterItem(items[i]);
+        }
+      }
+    }
+
+    const unfinished = items.find((item) => !isCompletedText(getChapterProgressText(item)));
+    if (unfinished && unfinished !== current) {
+      return activateChapterItem(unfinished);
+    }
+
+    return false;
+  }
+
+  function isCurrentChapterCompleted() {
+    const current = getCurrentEneteduChapter();
+    if (!current) return false;
+    return isCompletedText(getChapterProgressText(current));
+  }
+
+  function clickNextLesson(force = false) {
     if (!CONFIG.autoNext) return false;
     const now = Date.now();
-    if (now - state.lastNextClickAt < 4000) return false;
+    if (!force && now - state.lastNextClickAt < 4000) return false;
+
+    if (clickNextStepButton()) {
+      state.lastNextClickAt = now;
+      resetStuckState();
+      return true;
+    }
+
+    if (clickEneteduNextChapter()) {
+      state.lastNextClickAt = now;
+      resetStuckState();
+      return true;
+    }
 
     const nextTexts = [
-      '下一节', '下一集', '下一讲', '下一个', '继续学习', '下一课时', '下一章', '下一条',
+      '下一部', '下一步', '下一节', '下一集', '下一讲', '下一个', '继续学习', '下一课时', '下一章', '下一条',
     ];
     if (clickByText(nextTexts)) {
       state.lastNextClickAt = now;
@@ -192,9 +385,19 @@
   }
 
   function closePopups() {
-    clickByText(['知道了', '我知道了', '关闭', '确定', '继续播放', '继续学习', '跳过']);
-    document.querySelectorAll('.el-dialog__close, .close, .modal-close').forEach((el) => {
+    clickByText(['知道了', '我知道了', '关闭', '确定', '继续播放', '继续学习', '跳过', '确认']);
+    document.querySelectorAll(
+      '.el-dialog__close, .close, .modal-close, .layui-layer-btn0, .sweet-alert .confirm, .sa-button-container .confirm'
+    ).forEach((el) => {
       if (el.offsetParent !== null) el.click();
+    });
+
+    forEachAccessibleDocument((doc) => {
+      doc.querySelectorAll('.layui-layer-btn0, #questionid~div button').forEach((el) => {
+        if (el.offsetParent === null && el.clientHeight === 0) return;
+        const text = (el.innerText || el.textContent || '').trim();
+        if (text === '确定' || text === '确认') simulateClick(el);
+      });
     });
   }
 
@@ -277,9 +480,9 @@
       log('平台重置了倍速，已改回', CONFIG.playbackRate + 'x');
     }
 
-    if (isVideoFinished(mainVideo)) {
-      log('当前视频接近结束，尝试切换下一节');
-      clickNextLesson();
+    if (isVideoFinished(mainVideo) || hasNextStepOverlay()) {
+      log('当前视频已结束，尝试切换下一节');
+      clickNextLesson(true);
     }
 
     updateStatus(mainVideo);
@@ -303,7 +506,7 @@
     ).join('');
 
     panel.innerHTML = `
-      <div style="font-weight:600;margin-bottom:8px;">网培自动刷课 v1.2.6</div>
+      <div style="font-weight:600;margin-bottom:8px;">网培自动刷课 v1.3.2</div>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
         <label style="flex:1;">倍速
           <select id="enetedu-speed" style="width:100%;margin-top:4px;padding:4px;border-radius:6px;border:none;">
@@ -367,7 +570,7 @@
 
     panel.querySelector('#enetedu-next-now').addEventListener('click', () => {
       state.lastNextClickAt = 0;
-      clickNextLesson();
+      clickNextLesson(true);
       updateStatus();
     });
   }
@@ -414,7 +617,7 @@
   }
 
   function start() {
-    log('脚本已启动 v1.2.6 · 全浏览器兼容 · 16 倍速 / 自动下一节');
+    log('脚本已启动 v1.3.2 · 全浏览器兼容 · 16 倍速 / 自动下一节');
     whenBodyReady(createPanel);
 
     setInterval(() => {
